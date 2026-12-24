@@ -258,6 +258,7 @@ function coverFit(ctx,x,y,w,h,r){ctx.save();rr(ctx,x,y,w,h,r||0);ctx.clip();
   ctx.restore()}
 function wrap(ctx,text,maxW){const words=text.split(/\s+/);const lines=[];let l='';for(const w of words){const t=l?l+' '+w:w;if(ctx.measureText(t).width>maxW&&l){lines.push(l);l=w}else l=t}if(l)lines.push(l);return lines}
 function fitText(ctx,text,font,maxW,maxLines,start,min){let s=start;for(;s>=min;s-=2){ctx.font=font.replace('{s}',s);const L=wrap(ctx,text,maxW);if(L.length<=maxLines)return{size:s,lines:L}}ctx.font=font.replace('{s}',min);let L=wrap(ctx,text,maxW);if(L.length>maxLines){L=L.slice(0,maxLines);L[maxLines-1]=L[maxLines-1].replace(/\s+\S*$/,'')+'…'}return{size:min,lines:L}}
+function authBlock(ctx,v,maxW,start,min,maxLines){const t=v.authors||v.short;const A=fitText(ctx,t,'400 {s}px "DM Sans"',maxW,maxLines,start,min);let I=[];if(v.inst){ctx.font=`400 ${A.size}px "DM Sans"`;I=wrap(ctx,v.inst,maxW);if(I.length>1){I=[I[0].replace(/\s+\S*$/,'')+'…']}}return{size:A.size,lines:A.lines.concat(I),lh:A.size*1.4,h:(A.lines.length+I.length)*A.size*1.4}}
 function para(ctx,lines,x,y,lh){lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));return y+lines.length*lh}
 function chip(ctx,text,x,y,size,bg,fg,border){ctx.font=`700 ${size}px "DM Sans"`;const t=text.toUpperCase();ctx.save();if(ctx.letterSpacing!==undefined)ctx.letterSpacing=(size*0.1)+'px';const w=ctx.measureText(t).width+size*1.6,h=size*2.2;rr(ctx,x,y,w,h,h/2);if(bg){ctx.fillStyle=bg;ctx.fill()}if(border){ctx.strokeStyle=border;ctx.lineWidth=1.5;ctx.stroke()}ctx.fillStyle=fg;ctx.textBaseline='middle';ctx.fillText(t,x+size*0.8,y+h/2+1);ctx.restore();ctx.textBaseline='alphabetic';return w}
 function caps(ctx,text,x,y,size,color){ctx.save();ctx.font=`700 ${size}px "DM Sans"`;if(ctx.letterSpacing!==undefined)ctx.letterSpacing=(size*0.16)+'px';ctx.fillStyle=color;ctx.fillText(text.toUpperCase(),x,y);ctx.restore()}
@@ -277,17 +278,22 @@ function draw(cv,kind,opt={}){
     coverFit(ctx,lw,0,w-lw,h,0);
     logo(ctx,dark,pad,pad,w*0.19);
     chip(ctx,'Open Access',lw-pad-w*0.12,pad+4,Math.round(w*0.0105),null,acc,dark?'rgba(147,236,219,.7)':C.teal);
-    const tw=lw-pad*2; let y=h*0.36;
-    caps(ctx,(opt.kicker||label)+' · '+v.type,pad,y,Math.round(w*0.0125),acc); y+=w*0.022;
-    const T=fitText(ctx,v.title,'400 {s}px Newsreader',tw,4,Math.round(w*0.038),Math.round(w*0.021));ctx.fillStyle=fg;y=para(ctx,T.lines,pad,y+T.size*0.9,T.size*1.12);
-    ctx.font=`400 ${Math.round(w*0.0145)}px "DM Sans"`;ctx.fillStyle=sub;const A=wrap(ctx,v.short+(v.inst?' · '+v.inst:''),tw).slice(0,2);para(ctx,A,pad,y+w*0.022,w*0.021);
+    const tw=lw-pad*2, footTop=h-pad-w*0.034-w*0.02;
+    const AB=authBlock(ctx,v,tw,Math.round(w*0.0135),Math.round(w*0.0105),3);
+    let y0=h*0.36,T=null;
+    for(;y0>=h*0.24&&!T;y0-=h*0.03){const tTop=y0+w*0.022;const avail=footTop-tTop-w*0.018-AB.h;
+      for(let sz=Math.round(w*0.038);sz>=Math.round(w*0.02);sz-=2){ctx.font=`400 ${sz}px Newsreader`;const L=wrap(ctx,v.title,tw);if(L.length<=4&&L.length*sz*1.12<=avail){T={size:sz,lines:L};break}}
+      if(T)break}
+    if(!T){y0=h*0.24;const avail=footTop-(y0+w*0.022)-w*0.018-AB.h;const sz=Math.round(w*0.02);ctx.font=`400 ${sz}px Newsreader`;let L=wrap(ctx,v.title,tw);const mx=Math.max(1,Math.floor(avail/(sz*1.12)));if(L.length>mx){L=L.slice(0,mx);L[mx-1]=L[mx-1].replace(/\s+\S*$/,'')+'…'}T={size:sz,lines:L}}
+    let y=y0;caps(ctx,(opt.kicker||label)+' · '+v.type,pad,y,Math.round(w*0.0125),acc); y+=w*0.022;
+    ctx.font=`400 ${T.size}px Newsreader`;ctx.fillStyle=fg;y=para(ctx,T.lines,pad,y+T.size*0.9,T.size*1.12);
+    ctx.font=`400 ${AB.size}px "DM Sans"`;ctx.fillStyle=sub;para(ctx,AB.lines,pad,y+w*0.018+AB.size*0.4,AB.lh);
     ctx.fillStyle=dark?'rgba(255,255,255,.22)':C.line;ctx.fillRect(pad,h-pad-w*0.034,tw,1.5);
     ctx.font=`400 ${Math.round(w*0.0125)}px "DM Sans"`;ctx.fillStyle=sub;ctx.fillText(linkShort()+'   ·   Open Access   ·   CC BY 4.0',pad,h-pad);
   } else {
     if(kind.startsWith('story')){
       const pad=Math.round(w*0.074), chipS=Math.round(w*0.027), chipY=h*0.79, linkY=chipY+chipS*2.2+w*0.06;
-      const authTxt=v.short+(v.inst?' · '+v.inst:''), aS=Math.round(w*0.029), aLH=w*0.038;
-      ctx.font=`400 ${aS}px "DM Sans"`;const AL=wrap(ctx,authTxt,w-pad*2).slice(0,2);
+      const ABs=authBlock(ctx,v,w-pad*2,Math.round(w*0.028),Math.round(w*0.022),4), aS=ABs.size, aLH=ABs.lh, AL=ABs.lines;
       const capS=Math.round(w*0.027), gapBelow=w*0.055;
       let imgH=h*0.3, T=null, yTitle=0;
       for(;imgH>=h*0.17;imgH-=h*0.02){
@@ -314,8 +320,8 @@ function draw(cv,kind,opt={}){
     let y=story?top+h*0.06+imgH+h*0.05:imgH+pad*1.1;
     if(!story){chip(ctx,'Open Access',pad,pad,Math.round(w*0.018),C.deep,'#fff');if(dark){ctx.save();ctx.beginPath();ctx.rect(0,imgH,w,h-imgH);ctx.clip();waves(ctx,w,h,.17,3);ctx.restore()}}
     caps(ctx,opt.kicker||label,pad,y,Math.round(w*(story?0.027:0.02)),acc);y+=w*0.03;
-    const T=fitText(ctx,v.title,'400 {s}px Newsreader',w-pad*2,story?5:3,Math.round(w*(story?0.062:0.054)),Math.round(w*0.036));ctx.fillStyle=fg;y=para(ctx,T.lines,pad,y+T.size*0.95,T.size*1.1);
-    ctx.font=`400 ${Math.round(w*(story?0.029:0.024))}px "DM Sans"`;ctx.fillStyle=sub;y=para(ctx,wrap(ctx,v.short+(v.inst?' · '+v.inst:''),w-pad*2).slice(0,2),pad,y+w*0.03,w*0.036);
+    const T=fitText(ctx,v.title,'400 {s}px Newsreader',w-pad*2,story?5:4,Math.round(w*(story?0.062:0.054)),Math.round(w*0.032));ctx.fillStyle=fg;y=para(ctx,T.lines,pad,y+T.size*0.95,T.size*1.1);
+    {const AB=authBlock(ctx,v,w-pad*2,Math.round(w*0.022),Math.round(w*0.017),3);ctx.font=`400 ${AB.size}px "DM Sans"`;ctx.fillStyle=sub;y=para(ctx,AB.lines,pad,y+w*0.03,AB.lh);}
     if(!story&&v.finding&&!opt.noFinding){ctx.font=`400 ${Math.round(w*0.02)}px "DM Sans"`;ctx.fillStyle=fg;const F=wrap(ctx,v.finding,w-pad*2);const maxL=Math.max(0,Math.floor((h-pad*2.6-y-w*0.03)/(w*0.03)));if(maxL>0){let L=F.slice(0,Math.min(3,maxL));if(F.length>L.length)L[L.length-1]=L[L.length-1].replace(/\s+\S*$/,'')+'…';para(ctx,L,pad,y+w*0.035,w*0.03)}}
     if(story){chip(ctx,'Open Access · read free',pad,h*0.8,Math.round(w*0.027),C.mint,C.deep);ctx.font=`400 ${Math.round(w*0.022)}px "DM Sans"`;ctx.fillStyle=sub;ctx.fillText(linkShort(),pad,h*0.8+w*0.11)}
     else{ctx.fillStyle=dark?'rgba(255,255,255,.25)':C.deep;ctx.fillRect(pad,h-pad-w*0.075,w-pad*2,2);logo(ctx,dark,pad,h-pad-w*0.058,w*0.24);ctx.font=`400 ${Math.round(w*0.018)}px "DM Sans"`;ctx.fillStyle=sub;ctx.textAlign='right';ctx.fillText('Read free:',w-pad,h-pad-w*0.03);ctx.fillText(linkShort(),w-pad,h-pad);ctx.textAlign='left'}
@@ -337,15 +343,15 @@ $('dlPng').onclick=()=>$('cv').toBlob(b=>dl(b,`GBMN_${fmt}_${slug()}.png`),'imag
 /* ---------- templates ---------- */
 const FIELDS={title:'სათაური',authors:'ავტორები',authors_short:'ავტორები მოკლედ',first_author:'პირველი ავტორი',institution:'ინსტიტუცია',type:'ტიპი',specialty:'სპეციალობა',finding:'მიგნება',doi:'DOI',doi_url:'DOI ბმული',url:'საიტის ბმული',issue:'ნომერი',hashtags:'ჰეშთეგები',journal:'ჟურნალი'};
 const DEFAULTS=[
-{name:'Facebook — ქართული',body:'📢 ახალი სტატია GBMN-ში | {type}\n\n„{title}“\n\n{finding}\n\n👩‍⚕️ ავტორები: {authors}\n🏥 {institution}\n\n🔓 სრული ტექსტი უფასოდ (Open Access, CC BY 4.0):\n{url}\n\n{hashtags}'},
-{name:'Facebook — English',body:'📄 New in GBMN | {type}\n\n“{title}”\n\n{finding}\n\nAuthors: {authors}\n{institution}\n\n🔓 Open access · CC BY 4.0\n{url}\n\n{hashtags}'},
-{name:'LinkedIn — English',body:'📄 New in Georgian Biomedical and Medical Nexus | {type}\n\n“{title}”\n\nKey finding: {finding}\n\nCongratulations to {authors} ({institution}).\n\n🔓 Free to read, CC BY 4.0: {url}\n\nInterested in publishing with us? Double-blind peer review, Crossref DOI, open access → gbmn.org\n\n{hashtags}'},
-{name:'X — მოკლე',body:'New {type}: “{title}” — {authors_short}\n🔓 {url}\n{hashtags}'},
-{name:'Instagram — caption',body:'New paper out 📄\n\n“{title}”\n\n{finding}\n\nAuthors: {authors_short} · {institution}\nRead free — link in bio · DOI {doi}\n\n{hashtags} #research #medicine #science'},
-{name:'ავტორისთვის წერილი (EN)',body:'Dear {first_author},\n\nCongratulations — your article “{title}” is now published in {journal}: {url}\n\nAttached is your author kit with ready-made images for LinkedIn, Facebook and Instagram, a “Published in GBMN” badge and an e-mail signature.\n\nThree quick steps that increase readership and citations:\n1) Share one of the images and tag Georgian Biomedical and Medical Nexus.\n2) Add the article to your ORCID, ResearchGate and Google Scholar profiles.\n3) Send the link to colleagues who work on the same topic.\n\nThank you for publishing with us.\n\nGBMN Editorial Office\ngbmn@tsmu.edu · gbmn.org'}
+{name:'Facebook — English',body:'📄 New in GBMN | {type}\n\n“{title}”\n\n{finding}\n\nAuthors: {authors}\n{institution}\n\n🔓 Open access · CC BY 4.0\nRead the full article: {url}\n\n{hashtags}'},
+{name:'LinkedIn — English',body:'📄 New in Georgian Biomedical and Medical Nexus | {type}\n\n“{title}”\n\nKey finding: {finding}\n\nAuthors: {authors}\n{institution}\n\n🔓 Free to read, CC BY 4.0: {url}\n\nInterested in publishing with us? Double-blind peer review, Crossref DOI, open access → gbmn.org\n\n{hashtags}'},
+{name:'X — short',body:'New {type}: “{title}”\nAuthors: {authors}\n🔓 {url}\n{hashtags}'},
+{name:'Instagram — caption',body:'New paper out 📄\n\n“{title}”\n\n{finding}\n\nAuthors: {authors}\n{institution}\n\nRead free — link in bio\n\n{hashtags} #research #medicine #science'},
+{name:'Facebook — ქართული',body:'📢 ახალი სტატია GBMN-ში | {type}\n\n„{title}“\n\n{finding}\n\nავტორები: {authors}\n{institution}\n\n🔓 სრული ტექსტი უფასოდ (Open Access, CC BY 4.0):\n{url}\n\n{hashtags}'},
+{name:'E-mail to author (EN)',body:'Dear {first_author},\n\nCongratulations — your article “{title}” is now published in {journal}: {url}\n\nAttached is your author kit with ready-made images for LinkedIn, Facebook and Instagram, a “Published in GBMN” badge and an e-mail signature.\n\nThree quick steps that increase readership and citations:\n1) Share one of the images and tag Georgian Biomedical and Medical Nexus.\n2) Add the article to your ORCID, ResearchGate and Google Scholar profiles.\n3) Send the link to colleagues who work on the same topic.\n\nThank you for publishing with us.\n\nGBMN Editorial Office\ngbmn@tsmu.edu · gbmn.org'}
 ];
-const LS='gbmn_studio_templates_v2';
-let T=(()=>{try{const v2=JSON.parse(localStorage.getItem(LS));if(v2)return v2;const v1=JSON.parse(localStorage.getItem('gbmn_studio_templates_v1'));if(v1)return v1.map(t=>({name:t.name,body:t.body.replace(/\{doi_url\}/g,'{url}')}));}catch(e){}return null})()||JSON.parse(JSON.stringify(DEFAULTS));
+const LS='gbmn_studio_templates_v3';
+let T=(()=>{try{const v3=JSON.parse(localStorage.getItem(LS));if(v3)return v3;}catch(e){}return null})()||JSON.parse(JSON.stringify(DEFAULTS));
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(T))}catch(e){}};
 function tplList(sel=0){$('tplSel').innerHTML=T.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join('');$('tplSel').value=sel;showTpl()}
 function showTpl(){const t=T[+$('tplSel').value]||T[0];$('tplName').value=t.name;$('tplBody').value=t.body;renderText()}
@@ -376,8 +382,8 @@ $('kitBtn').onclick=async()=>{
   z.file(`GBMN_author_Story_1080x1920_${s}.png`,await toBlob(draw(document.createElement('canvas'),'story_author',{dark:true,kicker:'New paper out'})));
   z.file('GBMN_badge_Published-in-GBMN_800x800.png',await toBlob(badge()));
   z.file('GBMN_email_signature.html',sig());
-  const li=T.find(t=>/LinkedIn/i.test(t.name))||DEFAULTS[2], ml=T.find(t=>/წერილი|e-?mail/i.test(t.name))||DEFAULTS[5];
-  z.file('README_texts.txt',`GBMN author kit — ${o.title}\n${o.url}\n\n=== Suggested post (LinkedIn / Facebook) ===\nI'm pleased to share that our article “${o.title}” is now published open access in ${JOURNAL}.\n\n${o.finding}\n\nRead it free: ${o.url}\n@Georgian Biomedical and Medical Nexus #GBMN #OpenAccess\n\n=== ქართულად (Facebook) ===\nჩვენი სტატია „${o.title}“ გამოქვეყნდა ჟურნალში ${JOURNAL}. სრული ტექსტი უფასოდ: ${o.url}\n\n=== Tips ===\n• Tag Georgian Biomedical and Medical Nexus when you share.\n• Add the article to ORCID, ResearchGate and Google Scholar.\n• Use the badge on your CV, slides and website.\n\n=== Journal post text (for reference) ===\n${fillT(li.body,o)}\n`);
+  const li=T.find(t=>/LinkedIn/i.test(t.name))||DEFAULTS[1], ml=T.find(t=>/წერილი|e-?mail/i.test(t.name))||DEFAULTS[5];
+  z.file('README_texts.txt',`GBMN author kit — ${o.title}\n${o.url}\n\n=== Suggested post (LinkedIn / Facebook) ===\nI'm pleased to share that our article “${o.title}” is now published open access in ${JOURNAL}.\n\n${o.finding}\n\nAuthors: ${o.authors}\n\nRead it free: ${o.url}\n@Georgian Biomedical and Medical Nexus #GBMN #OpenAccess\n\n=== ქართულად (Facebook) ===\nჩვენი სტატია „${o.title}“ გამოქვეყნდა ჟურნალში ${JOURNAL}. სრული ტექსტი უფასოდ: ${o.url}\n\n=== Tips ===\n• Tag Georgian Biomedical and Medical Nexus when you share.\n• Add the article to ORCID, ResearchGate and Google Scholar.\n• Use the badge on your CV, slides and website.\n\n=== Journal post text (for reference) ===\n${fillT(li.body,o)}\n`);
   z.file('Email_to_author.txt',fillT(ml.body,o));
   dl(await z.generateAsync({type:'blob'}),`GBMN_author_kit_${s}.zip`);$('kitStatus').textContent='ჩამოიტვირთა ✓ — მიაბი ავტორისთვის გასაგზავნ წერილს.';
 };
