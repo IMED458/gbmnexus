@@ -159,7 +159,8 @@ let works=[], cover=null, fmt='fb';
 const cleanUrl=u=>(u||'').trim().replace(/\/version\/\d+\/?$/,'').replace(/^http:\/\//,'https://').replace(/\/index\.php\/gbmn\//,'/');
 const siteUrl=()=>cleanUrl($('f_url').value)||('https://doi.org/'+$('f_doi').value.trim());
 const linkShort=()=>siteUrl().replace(/^https?:\/\//,'').replace(/^www\./,'');
-const strip=s=>(s||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const _dec=document.createElement('textarea');const decode=t=>{_dec.innerHTML=t;return _dec.value};
+const strip=s=>{let t=(s||'').replace(/<[^>]+>/g,' ');for(let i=0;i<2&&/&[#a-z0-9]+;/i.test(t);i++)t=decode(t);return t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').replace(/\s+([,.;:])/g,'$1').trim()};
 async function loadWorks(){
   try{
     const r=await fetch(`https://api.crossref.org/prefixes/${PREFIX}/works?rows=1000&select=DOI,URL,title,author,resource,abstract,published,volume,issue,license&mailto=gbmn@tsmu.edu`);
@@ -283,6 +284,30 @@ function draw(cv,kind,opt={}){
     ctx.fillStyle=dark?'rgba(255,255,255,.22)':C.line;ctx.fillRect(pad,h-pad-w*0.034,tw,1.5);
     ctx.font=`400 ${Math.round(w*0.0125)}px "DM Sans"`;ctx.fillStyle=sub;ctx.fillText(linkShort()+'   ·   Open Access   ·   CC BY 4.0',pad,h-pad);
   } else {
+    if(kind.startsWith('story')){
+      const pad=Math.round(w*0.074), chipS=Math.round(w*0.027), chipY=h*0.79, linkY=chipY+chipS*2.2+w*0.06;
+      const authTxt=v.short+(v.inst?' · '+v.inst:''), aS=Math.round(w*0.029), aLH=w*0.038;
+      ctx.font=`400 ${aS}px "DM Sans"`;const AL=wrap(ctx,authTxt,w-pad*2).slice(0,2);
+      const capS=Math.round(w*0.027), gapBelow=w*0.055;
+      let imgH=h*0.3, T=null, yTitle=0;
+      for(;imgH>=h*0.17;imgH-=h*0.02){
+        const yCap=h*0.195+imgH+h*0.045; yTitle=yCap+w*0.03;
+        const avail=chipY-gapBelow-yTitle-(w*0.03+AL.length*aLH);
+        T=null;
+        for(let sz=Math.round(w*0.064);sz>=Math.round(w*0.04);sz-=2){ctx.font=`400 ${sz}px Newsreader`;const L=wrap(ctx,v.title,w-pad*2);if(L.length<=6&&L.length*sz*1.1<=avail){T={size:sz,lines:L};break}}
+        if(T)break;
+      }
+      if(!T){imgH=h*0.17;const yCap=h*0.195+imgH+h*0.045;yTitle=yCap+w*0.03;const avail=chipY-gapBelow-yTitle-(w*0.03+AL.length*aLH);const sz=Math.round(w*0.04);ctx.font=`400 ${sz}px Newsreader`;let L=wrap(ctx,v.title,w-pad*2);const max=Math.max(1,Math.floor(avail/(sz*1.1)));if(L.length>max){L=L.slice(0,max);L[max-1]=L[max-1].replace(/\s+\S*$/,'')+'…'}T={size:sz,lines:L}}
+      if(dark)waves(ctx,w,h,.2,4);
+      logo(ctx,dark,pad,h*0.065,w*0.31);
+      coverFit(ctx,pad,h*0.195,w-pad*2,imgH,28);
+      caps(ctx,opt.kicker||label,pad,yTitle-w*0.03,capS,acc);
+      ctx.fillStyle=fg;let y=para(ctx,T.lines,pad,yTitle+T.size*0.95,T.size*1.1);
+      ctx.font=`400 ${aS}px "DM Sans"`;ctx.fillStyle=sub;para(ctx,AL,pad,y+w*0.03,aLH);
+      chip(ctx,'Open Access · read free',pad,chipY,chipS,C.mint,C.deep);
+      ctx.font=`400 ${Math.round(w*0.024)}px "DM Sans"`;ctx.fillStyle=sub;ctx.fillText(linkShort(),pad,linkY);
+      return cv;
+    }
     const pad=Math.round(w*0.06), story=kind.startsWith('story'), imgH=story?h*0.3:h*0.45, top=story?h*0.135:0;
     if(story){if(dark)waves(ctx,w,h,.2,4);logo(ctx,dark,pad,h*0.07,w*0.31);coverFit(ctx,pad,top+h*0.06,w-pad*2,imgH,28);}
     else{coverFit(ctx,0,0,w,imgH,0);}
