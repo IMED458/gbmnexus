@@ -9,7 +9,9 @@ cat src/part1.html src/part2.html src/part3.html src/part4.html src/part5.html \
 python3 - <<'PY'
 b64 = open('assets/gbmn-mark.b64').read().strip()
 mast = open('assets/gbmn-masthead.b64').read().strip()
-src = open('.index.raw.html').read().replace('__LOGO__', b64).replace('__MASTLOGO__', mast)
+import json
+webcss = json.dumps(open('assets/web-article.css').read()).replace('</', '<\\/')
+src = open('.index.raw.html').read().replace('__LOGO__', b64).replace('__MASTLOGO__', mast).replace('__WEBCSS__', webcss)
 open('index.html', 'w').write(src)
 print('index.html %d bytes' % len(src))
 PY
