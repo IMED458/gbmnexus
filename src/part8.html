@@ -84,13 +84,25 @@ function declRows(){
   if(E.informedConsentObtained==='yes') eth.push('Written informed consent was obtained from all subjects.');
   else if(E.informedConsentObtained==='waived') eth.push('The requirement for informed consent was waived'+(E.irbInstitution?' by '+theBody(E.irbInstitution):' by the ethics committee')+'.');
   else if(E.informedConsentObtained==='not-applicable') eth.push('Informed consent was not applicable.');
+  if(E.animalStudy==='yes') eth.push('Animal procedures were approved'+(E.animalBody?' by '+theBody(E.animalBody):' by the institutional animal ethics committee')+(E.animalApprovalNumber?' (approval '+E.animalApprovalNumber+')':'')+(E.arriveFollowed?' and are reported in line with the ARRIVE 2.0 guidelines':'')+'.');
   if(eth.length) rows.push(['Ethical compliance',eth.join(' ')]);
+  if(E.trialRegistered==='yes') rows.push(['Trial registration',[E.trialRegistry,E.trialId].filter(Boolean).join(', ')+'.']);
+  else if(E.trialRegistered==='no') rows.push(['Trial registration','The trial was not prospectively registered.']);
+  if(E.reportingGuideline&&E.reportingGuideline!=='none') rows.push(['Reporting guideline','This article is reported in accordance with the '+E.reportingGuideline+' guidelines.']);
   rows.push(['Conflict of interest', C.hasConflict ? (C.conflictDetails||'The authors declare conflicts of interest.') : 'The authors declare no conflict of interest.']);
   var fu=[F.fundingAgency,F.grantNumber?'Grant '+F.grantNumber:'',F.explanation].filter(Boolean).join('. ');
   rows.push(['Funding', fu || 'This research received no external funding.']);
   var contrib=M.authors.filter(function(a){return a.contributionRole}).map(function(a){
     return ((a.firstName?a.firstName[0]+'.':'')+(a.lastName?a.lastName[0]+'.':''))+' '+a.contributionRole; }).join('; ');
   if(contrib) rows.push(['Author contributions',contrib]);
+  var DA={request:'The data supporting the findings of this study are available from the corresponding author on reasonable request.',
+    repository:'The data supporting the findings of this study are openly available in a public repository.',
+    article:'All data generated or analysed during this study are included in this article and its supplementary files.',
+    restricted:'The data are not publicly available due to privacy or ethical restrictions.',
+    none:'Data sharing is not applicable to this article as no datasets were generated or analysed.'};
+  if(E.dataAvailability) rows.push(['Data availability',(DA[E.dataAvailability]||'')+(E.dataAvailabilityText?' '+E.dataAvailabilityText:'')]);
+  if(E.aiUse==='yes') rows.push(['Use of AI tools','Generative AI tools were used: '+(E.aiDetails||'details provided to the editorial office')+'. The authors reviewed and edited the output and take full responsibility for the content.']);
+  else if(E.aiUse==='no') rows.push(['Use of AI tools','No generative AI tools were used in the preparation of this manuscript.']);
   return rows;
 }
 function ital(s){ return esc(s).replace(/\*([^*]+)\*/g,'<i>$1</i>'); }

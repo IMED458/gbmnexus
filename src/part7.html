@@ -106,6 +106,24 @@ VIEWS['ethics']=function(b){
      '<select class="sel" id="eCons" style="background:#fff">'+
      [['','— choose —'],['yes','Yes - Written informed consent obtained from all subjects'],['waived','Waived by the ethics committee (e.g. retrospective study)'],['no','No - Consent omitted'],['not-applicable','Not applicable']]
      .map(function(o){return '<option value="'+o[0]+'"'+(E.informedConsentObtained===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>'+
+   '<div class="box"><h4 style="font-size:12.5px;color:var(--s800)">Animal research <span class="req">*</span></h4>'+
+     '<div class="g3">'+
+       '<div><label class="lbl">Does the study involve animals?</label>'+'<select class="sel sm" id="eAn" style="background:#fff">'+[['','— choose —'],['no','No'],['yes','Yes']].map(function(o){return '<option value="'+o[0]+'"'+(E.animalStudy===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+'</div>'+
+       '<div><label class="lbl">Animal ethics approval number</label><input class="inp sm" id="eAnNo" style="background:#fff" placeholder="e.g., TSMU-AEC-2026-04" value="'+esc(E.animalApprovalNumber||'')+'"></div>'+
+       '<div><label class="lbl">Approving committee</label><input class="inp sm" id="eAnBody" style="background:#fff" placeholder="Animal Ethics Committee" value="'+esc(E.animalBody||'')+'"></div>'+
+     '</div><label class="chk" style="margin-top:8px"><input type="checkbox" id="eArrive"'+(E.arriveFollowed?' checked':'')+'><span>The study is reported in line with the ARRIVE 2.0 guidelines.</span></label></div>'+
+   '<div class="box"><h4 style="font-size:12.5px;color:var(--s800)">Clinical trial registration <span class="req">*</span></h4>'+
+     '<div class="g3">'+
+       '<div><label class="lbl">Is this a registered clinical trial?</label>'+'<select class="sel sm" id="eTr" style="background:#fff">'+[['','— choose —'],['not-applicable','Not a clinical trial'],['yes','Yes - registered'],['no','No - not registered']].map(function(o){return '<option value="'+o[0]+'"'+(E.trialRegistered===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+'</div>'+
+       '<div><label class="lbl">Registry</label><input class="inp sm" id="eTrReg" style="background:#fff" placeholder="ClinicalTrials.gov / ISRCTN" value="'+esc(E.trialRegistry||'')+'"></div>'+
+       '<div><label class="lbl">Registration number</label><input class="inp sm" id="eTrId" style="background:#fff" placeholder="e.g., NCT01234567" value="'+esc(E.trialId||'')+'"></div>'+
+     '</div></div>'+
+   '<div class="box"><h4 style="font-size:12.5px;color:var(--s800)">Reporting guideline</h4>'+
+     '<p style="font-size:11px;color:var(--s500);margin-bottom:6px">Choose the EQUATOR guideline you followed and add the completed checklist under Supplementary Files.</p>'+'<select class="sel sm" id="eRg" style="background:#fff">'+[['','— choose —'],['CONSORT','CONSORT (randomised trials)'],['STROBE','STROBE (observational studies)'],['PRISMA','PRISMA (systematic reviews)'],['CARE','CARE (case reports)'],['ARRIVE','ARRIVE (animal research)'],['STARD','STARD (diagnostic accuracy)'],['SRQR','SRQR / COREQ (qualitative)'],['SPIRIT','SPIRIT (protocols)'],['SANRA','SANRA (narrative reviews)'],['none','Not applicable']].map(function(o){return '<option value="'+o[0]+'"'+(E.reportingGuideline===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+'</div>'+
+   '<div class="box"><h4 style="font-size:12.5px;color:var(--s800)">Data availability statement <span class="req">*</span></h4>'+'<select class="sel sm" id="eDa" style="background:#fff">'+[['','— choose —'],['request','Available from the corresponding author on reasonable request'],['repository','Deposited in a public repository'],['article','All data are included in the article and supplementary files'],['restricted','Not publicly available (privacy or ethical restrictions)'],['none','Not applicable (no data generated or analysed)']].map(function(o){return '<option value="'+o[0]+'"'+(E.dataAvailability===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
+     '<textarea class="ta" id="eDaT" rows="2" style="margin-top:8px;background:#fff" placeholder="Repository name and DOI/URL, or details of the restriction">'+esc(E.dataAvailabilityText||'')+'</textarea></div>'+
+   '<div class="box"><h4 style="font-size:12.5px;color:var(--s800)">Use of generative AI <span class="req">*</span></h4>'+'<select class="sel sm" id="eAi" style="background:#fff">'+[['','— choose —'],['no','No generative AI tools were used'],['yes','Generative AI tools were used']].map(function(o){return '<option value="'+o[0]+'"'+(E.aiUse===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
+     '<textarea class="ta" id="eAiT" rows="2" style="margin-top:8px;background:#fff" placeholder="Tool, version and purpose (e.g., language editing). AI tools cannot be listed as authors.">'+esc(E.aiDetails||'')+'</textarea></div>'+
    '<div class="drop"><b>1. Upload Signed IRB/Ethics Statement Approval PDF</b>'+
      '<p style="font-size:10.5px;color:var(--s400)">Drag &amp; drop or select signed laboratory authorization form</p>'+
      '<input type="file" id="eFile" hidden>'+
@@ -114,6 +132,11 @@ VIEWS['ethics']=function(b){
   $('#eIrb').addEventListener('input',function(e){ M.ethics.irbApprovalNumber=e.target.value; touch(); });
   $('#eInst').addEventListener('input',function(e){ M.ethics.irbInstitution=e.target.value; touch(); });
   $('#eCons').addEventListener('change',function(e){ M.ethics.informedConsentObtained=e.target.value; touch(); });
+  [['#eAn','animalStudy'],['#eTr','trialRegistered'],['#eRg','reportingGuideline'],['#eDa','dataAvailability'],['#eAi','aiUse']].forEach(function(x){
+    $(x[0]).addEventListener('change',function(e){ M.ethics[x[1]]=e.target.value; touch(); }); });
+  [['#eAnNo','animalApprovalNumber'],['#eAnBody','animalBody'],['#eTrReg','trialRegistry'],['#eTrId','trialId'],['#eDaT','dataAvailabilityText'],['#eAiT','aiDetails']].forEach(function(x){
+    $(x[0]).addEventListener('input',function(e){ M.ethics[x[1]]=e.target.value; touch(); }); });
+  $('#eArrive').addEventListener('change',function(e){ M.ethics.arriveFollowed=e.target.checked; touch(); });
   $('#ePick').addEventListener('click',function(){ $('#eFile').click(); });
   $('#eFile').addEventListener('change',function(e){ var f=e.target.files[0]; if(!f)return;
     readDataUrl(f).then(function(u){ M.ethics.ethicsStatementFileName=f.name; M.ethics.ethicsStatementUploadedUrl=u;

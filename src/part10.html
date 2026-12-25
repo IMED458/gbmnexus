@@ -250,6 +250,11 @@ function buildJats(figNames){
   if(ethTxt) fns.push('<fn fn-type="other"><label>Ethics approval</label><p>'+xe(ethTxt[1])+'</p></fn>');
   var contrib=declRows().filter(function(r){return r[0]==='Author contributions'})[0];
   if(contrib) fns.push('<fn fn-type="con"><label>Author contributions</label><p>'+xe(contrib[1])+'</p></fn>');
+  var DR=declRows();
+  [['Trial registration','Trial registration'],['Reporting guideline','Reporting guideline'],['Use of AI tools','Use of AI tools']].forEach(function(k){
+    var r=DR.filter(function(r){return r[0]===k[0]})[0]; if(r) fns.push('<fn fn-type="other"><label>'+xe(k[1])+'</label><p>'+xe(r[1])+'</p></fn>'); });
+  var da=DR.filter(function(r){return r[0]==='Data availability'})[0];
+  if(da) fns.push('<fn fn-type="data-availability"><label>Data availability</label><p>'+xe(da[1])+'</p></fn>');
   x+='<fn-group>'+fns.join('')+'</fn-group>';
   if(M.references.length) x+='<ref-list><title>References</title>'+M.references.map(jatsRef).join('')+'</ref-list>';
   x+='\n</back>\n</article>\n';
@@ -268,6 +273,9 @@ function pmcChecks(){
   c(!(M.ethics.informedConsentObtained==='yes'&&/consent[^.]{0,80}waived|waived[^.]{0,80}consent/i.test(bodyTxt)),
     'Consent statement matches the text (the text says consent was waived — set step "Ethics" to "Waived")');
   c(M.authors.some(function(a){return a.isCorresponding&&a.email}),'Corresponding author with e-mail','warn');
+  c(M.ethics.dataAvailability,'Data availability statement (step "Ethics & Research Integrity")','warn');
+  c(M.ethics.animalStudy!=='yes'||M.ethics.animalApprovalNumber,'Animal ethics approval number');
+  c(M.ethics.trialRegistered!=='yes'||M.ethics.trialId,'Clinical trial registration number');
   c(affilList().length,'Author affiliations');
   c((M.publicationInfo||{}).doi,'DOI (Crossref, 10.52340/…)');
   c(pv.date,'Publication date (day, month, year)');

@@ -482,3 +482,7 @@ tr:not(:first-child)>td:first-child{font-weight:700;color:var(--ink)}
  .tablewrap tr>td:first-child{width:105px}
  .wide .tablewrap tr>td:first-child{width:116px}
 }
+
+/* justified body text (GBMN house style) */
+.main p,.main li,.main .abs p,.main .decl dd{text-align:justify;text-justify:inter-word;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}
+.main p.tnote,.main figcaption,.main figcaption p,ol.refs li{text-align:left;-webkit-hyphens:manual;hyphens:manual}

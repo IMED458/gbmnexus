@@ -98,7 +98,10 @@ function blankManuscript(){
     publicationInfo:{doi:'',volumeIssue:''}, checklistAgreed:false, checklistAgreedAt:'',
     authors:[], abstractContents:{text:''}, sections:{}, sectionTitles:{}, figuresAndTables:[], references:[],
     supplementaryFiles:[], editorFiles:[],
-    ethics:{humanSubjectsApproved:'yes',irbApprovalNumber:'',irbInstitution:'',informedConsentObtained:'yes',ethicsStatementFileName:'',ethicsStatementUploadedUrl:''},
+    ethics:{humanSubjectsApproved:'yes',irbApprovalNumber:'',irbInstitution:'',informedConsentObtained:'yes',ethicsStatementFileName:'',ethicsStatementUploadedUrl:'',
+      animalStudy:'',animalApprovalNumber:'',animalBody:'',arriveFollowed:false,
+      trialRegistered:'',trialRegistry:'',trialId:'',reportingGuideline:'',
+      dataAvailability:'',dataAvailabilityText:'',aiUse:'',aiDetails:''},
     conflictDisclosure:{hasConflict:false,conflictDetails:'',signedCoiFormName:'',signedCoiFormUrl:''},
     fundingDetails:{fundingAgency:'',grantNumber:'',explanation:''},
     preview:{vol:'',iss:'',period:'',year:String(new Date().getFullYear()),received:'',revised:'',accepted:''},
@@ -155,8 +158,10 @@ var STEPS=[
    v:function(m){ if(!m.references.length)return 'empty';
      return m.references.some(function(r){return !r.authors||!r.title||!r.year||!r.journalOrBook})?'warning':'complete'; }},
  {id:'supplementary',label:'Supplementary Files',icon:'clip',title:'11. Optional Appendix Datasets & Protocols',v:function(){return 'complete'}},
- {id:'ethics',label:'Ethics Statement',icon:'heart',title:'12. Institutional Review Board (IRB) Clearance',
-   v:function(m){ var c=m.ethics.humanSubjectsApproved&&m.ethics.informedConsentObtained;
+ {id:'ethics',label:'Ethics & Research Integrity',icon:'heart',title:'12. Ethics, Data Availability, Trial Registration & AI Use',
+   v:function(m){ var E=m.ethics, c=E.humanSubjectsApproved&&E.informedConsentObtained;
+     var x=E.dataAvailability&&E.aiUse&&E.animalStudy&&E.trialRegistered&&(E.aiUse!=='yes'||E.aiDetails)&&(E.animalStudy!=='yes'||E.animalApprovalNumber)&&(E.trialRegistered!=='yes'||E.trialId);
+     if(c&&!x)return 'warning';
      if(c&&(m.ethics.informedConsentObtained==='no'||m.ethics.informedConsentObtained==='waived'||m.ethics.humanSubjectsApproved==='not-applicable'||m.ethics.ethicsStatementFileName))return 'complete';
      return c?'warning':'empty'; }},
  {id:'conflicts',label:'Conflict Disclosures',icon:'shield',title:'13. Disclosure of Financial Conflicts (COI)',
@@ -174,7 +179,7 @@ var STEP_HELP={
  keywords:'Enter 3-6 MeSH-style keywords separated by semicolons.',
  sections:'Required manuscript body sections need content.',
  references:'Add complete AMA references.',
- ethics:'Ethics fields and IRB upload should be completed.',
+ ethics:'Complete ethics/IRB, animal welfare, trial registration, reporting guideline, data availability and AI-use statements.',
  conflicts:'COI file is required only when conflicts are declared.'
 };
 
