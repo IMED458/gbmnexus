@@ -165,6 +165,7 @@ function webArticleHtml(){
   WEBN={fig:0,tab:0};
   var pv=M.preview||{}, affs=affilList();
   var corr=M.authors.filter(function(a){return a.isCorresponding})[0];
+  var corrName=corr?[corr.firstName,corr.middleInitial,corr.lastName].filter(Boolean).join(' '):'';
   var doi=((M.publicationInfo||{}).doi||'').replace(/^https?:\/\/(dx\.)?doi\.org\//i,'');
   var names=sectionNames().filter(function(s){return s!=='Acknowledgments'&&(M.sections[s]||'').trim()});
   var kw=(M.sections['Keywords']||'').replace(/\.$/,'').trim();
@@ -189,13 +190,14 @@ function webArticleHtml(){
     '<div class="meta">'+
       (affs.length?'<div><dt>Affiliations</dt>'+affs.map(function(a,i){
         return '<dd><sup>'+(i+1)+'</sup>'+esc(a)+'</dd>'}).join('')+'</div>':'')+
-      (corr?'<div><dt>Corresponding author</dt><dd>'+esc([corr.firstName,corr.middleInitial,corr.lastName].filter(Boolean).join(' '))+'</dd>'+
-        (corr.email?'<dd><a href="mailto:'+esc(corr.email)+'">'+esc(corr.email)+'</a></dd>':'')+'</div>':'')+
+      (corr?'<div><dt>Corresponding author</dt><dd>'+esc(corrName)+'</dd></div>':'')+
       '<div><dt>Article history</dt>'+(fmtD(pv.received)?'<dd>Received '+esc(fmtD(pv.received))+'</dd>':'')+
         (fmtD(pv.revised)?'<dd>Revised '+esc(fmtD(pv.revised))+'</dd>':'')+
         (fmtD(pv.accepted)?'<dd>Accepted '+esc(fmtD(pv.accepted))+'</dd>':'')+
         (dateTxt?'<dd>Published '+esc(dateTxt)+'</dd>':'<dd>In press</dd>')+
-        (pages?'<dd>'+esc(pages)+'</dd>':'')+'</div>'+
+        '</div>'+
+      ((pages||corr)?'<div data-gbmn-info="1">'+(pages?'<dt>Article</dt><dd>'+esc(pages)+'</dd>':'')+
+        (corr?'<dt>Correspondence</dt><dd>'+esc(corrName+(corr.email?', '+corr.email:''))+'</dd>':'')+'</div>':'')+
       '<div><dt>License</dt><dd><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd>'+
         '<dd><span class="tag">Open access</span></dd></div>'+
     '</div></div>';
@@ -205,6 +207,7 @@ function webArticleHtml(){
     h+='<div class="abs"><h2>Abstract</h2>'+(M.abstractContents.text||'')+
       (kw?'<div class="kw">Keywords — <span>'+esc(kw)+'</span></div>':'')+'</div>';
   } else if(kw){ h+='<div class="abs"><div class="kw" style="border:0;margin:0;padding:0">Keywords — <span>'+esc(kw)+'</span></div></div>'; }
+  if(doi) h+='<h3>DOI: '+esc(doi)+'</h3>';
 
   names.forEach(function(s,i){ h+='<h2 class="sec" id="s'+i+'">'+esc(secTitle(s))+'</h2>'+webBlocks(s); });
   if((M.sections['Acknowledgments']||'').trim()) h+='<h2 class="sec" id="ack">'+esc(secTitle('Acknowledgments'))+'</h2>'+webBlocks('Acknowledgments');
@@ -221,7 +224,7 @@ function webArticleHtml(){
     'Former Georgian Biomedical News · ISSN (Online) 2720-8796 · ISSN (Print) 2720-7994<br>'+
     'Tbilisi State Medical University, Tbilisi, Georgia · gbmn.org<br>'+
     'Open access under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. '+
-    'Copyright &copy; '+esc(pv.year||String(new Date().getFullYear()))+' the authors.</div></footer>';
+    '&copy; '+esc(pv.year||String(new Date().getFullYear()))+' Georgian Biomedical News LTD.</div></footer>';
   return h;
 }
 function webDocument(){
@@ -232,14 +235,14 @@ function webDocument(){
     '<meta name="citation_journal_title" content="Georgian Biomedical and Medical Nexus">'+
     '<meta name="citation_title" content="'+esc(M.title)+'">'+
     M.authors.map(function(a){return '<meta name="citation_author" content="'+esc(a.lastName+', '+a.firstName)+'">'}).join('')+
-    (((M.publicationInfo||{}).doi)?'<meta name="citation_doi" content="'+esc(M.publicationInfo.doi)+'">':'')+
+    (((M.publicationInfo||{}).doi)?'<meta name="citation_doi" content="'+esc(M.publicationInfo.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i,''))+'">':'')+
     webScholarMeta()+
     '<style>'+webCss()+'</style></head><body>'+webArticleHtml()+'</body></html>';
 }
 function webScholarMeta(){
   var pv=M.preview||{}, t='';
   function m(n,v){ if(v) t+='<meta name="'+n+'" content="'+esc(v)+'">'; }
-  m('citation_publisher','Tbilisi State Medical University');
+  m('citation_publisher','Georgian Biomedical News LTD');
   m('citation_issn','2720-8796'); m('citation_issn','2720-7994');
   m('citation_publication_date', pv.date?pv.date.replace(/-/g,'/'):pv.year);
   m('citation_volume',pv.vol); m('citation_issue',pv.iss);
